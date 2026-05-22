@@ -15,9 +15,9 @@ public class Reservation {
     private String clientName;
     private String reservationDate;
 
-    public Reservation(Event event, String ticketType, int quantity,
+    public Reservation(int id, Event event, String ticketType, int quantity,
                        String clientName) {
-        this.id = nextId++;
+        this.id = id;
         this.event = event;
         this.ticketType = ticketType;
         this.quantity = quantity;

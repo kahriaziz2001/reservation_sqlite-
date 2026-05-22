@@ -43,7 +43,8 @@ public class ReservationService {
 
             ResultSet keys = ps.getGeneratedKeys();
             if (keys.next()) {
-                Reservation reservation = new Reservation(event, type, quantity, clientName);
+                int newId = keys.getInt(1);
+                Reservation reservation = new Reservation(newId, event, type, quantity, clientName);
                 return Optional.of(reservation);
             }
         } catch (SQLException e) {
@@ -96,6 +97,7 @@ public class ReservationService {
     }
 
     private Optional<Reservation> buildReservation(ResultSet rs) throws SQLException {
+        int id = rs.getInt("id");
         int eventId = rs.getInt("event_id");
         Optional<Event> eventOpt = eventService.getEventById(eventId);
         if (eventOpt.isEmpty()) return Optional.empty();
@@ -105,6 +107,47 @@ public class ReservationService {
         int qty = rs.getInt("quantity");
         String clientName = rs.getString("client_name");
 
-        return Optional.of(new Reservation(event, type, qty, clientName));
+        return Optional.of(new Reservation(id, event, type, qty, clientName));
+    }
+
+    // Total revenue from all reservations
+    public double getTotalRevenue() {
+        String sql = "SELECT SUM(total_price) FROM reservations";
+        try (Connection conn = DatabaseHelper.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            if (rs.next()) {
+                return rs.getDouble(1);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erreur getTotalRevenue: " + e.getMessage());
+        }
+        return 0.0;
+    }
+
+    // Revenue grouped by event name
+    public Map<String, Double> getRevenuePerEvent() {
+        Map<String, Double> result = new LinkedHashMap<>();
+
+        String sql = """
+        SELECT e.name, SUM(r.total_price) as revenue
+        FROM reservations r
+        JOIN events e ON r.event_id = e.id
+        GROUP BY e.name
+        ORDER BY revenue DESC
+    """;
+
+        try (Connection conn = DatabaseHelper.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            while (rs.next()) {
+                result.put(rs.getString("name"), rs.getDouble("revenue"));
+            }
+        } catch (SQLException e) {
+            System.err.println("Erreur getRevenuePerEvent: " + e.getMessage());
+        }
+        return result;
     }
 }
