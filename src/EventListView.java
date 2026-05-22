@@ -22,11 +22,15 @@ public class EventListView extends VBox {
     private final EventService eventService;
     private List<Event> events;
 
-    public EventListView(List<Event> events, Stage primaryStage, ReservationService reservationService) {
+    private final String clientName;
+
+    public EventListView(List<Event> events, Stage primaryStage, ReservationService reservationService, String clientName) {
         this.primaryStage = primaryStage;
         this.reservationService = reservationService;
         this.eventService = new EventService();
         this.events = events;
+        this.clientName = clientName;
+
         initializeUI(events);
     }
 
@@ -41,8 +45,8 @@ public class EventListView extends VBox {
         Button backBtn = new Button("← Retour");
         backBtn.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
         backBtn.setOnAction(e -> {
-            SelectionScreen selectionScreen = new SelectionScreen(primaryStage, eventService, reservationService);
-            primaryStage.setScene(selectionScreen.getScene());
+            ClientHomeScreen clientHome = new ClientHomeScreen(primaryStage, eventService, reservationService, clientName);
+            primaryStage.setScene(clientHome.getScene());
         });
 
         Label title = new Label("Événements Disponibles");
@@ -150,33 +154,34 @@ public class EventListView extends VBox {
         Stage paymentStage = new Stage();
         VBox root = new VBox(15);
         root.setPadding(new Insets(25));
-        root.setStyle("-fx-background-color: #f9f9f9");
 
         Label title = new Label("Finaliser votre réservation");
         title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+
+        // Show who is booking
+        Label clientLabel = new Label("Client: " + this.clientName);
+        clientLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #555;");
 
         GridPane form = new GridPane();
         form.setVgap(10);
         form.setHgap(10);
 
-        // Ajout des champs du formulaire
-        addFormField(form, 0, "Nom complet:", new TextField());
-        addFormField(form, 1, "Email:", new TextField());
-        addFormField(form, 2, "Carte bancaire:", new TextField());
-        addFormField(form, 3, "Date expiration (MM/AA):", new TextField());
-        addFormField(form, 4, "CVV:", new PasswordField());
+        // ✅ Only payment fields — no name field needed
+        TextField cardField = new TextField();
+        TextField expiryField = new TextField();
+        PasswordField cvvField = new PasswordField();
 
-        // Récapitulatif de la commande
+        addFormField(form, 0, "Carte bancaire:", cardField);
+        addFormField(form, 1, "Date expiration (MM/AA):", expiryField);
+        addFormField(form, 2, "CVV:", cvvField);
+
+        // Order summary
         VBox summary = new VBox(5);
         summary.setPadding(new Insets(15));
         summary.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e0e0e0");
 
-        if (stdQty > 0) {
-            summary.getChildren().add(new Label("Standard: " + stdQty + " x 20 DT = " + (stdQty * 20) + " DT"));
-        }
-        if (vipQty > 0) {
-            summary.getChildren().add(new Label("VIP: " + vipQty + " x 50 DT = " + (vipQty * 50) + " DT"));
-        }
+        if (stdQty > 0) summary.getChildren().add(new Label("Standard: " + stdQty + " x 20 DT = " + (stdQty * 20) + " DT"));
+        if (vipQty > 0) summary.getChildren().add(new Label("VIP: " + vipQty + " x 50 DT = " + (vipQty * 50) + " DT"));
 
         Label totalLabel = new Label("Total: " + (stdQty * 20 + vipQty * 50) + " DT");
         totalLabel.setFont(Font.font("Arial", FontWeight.BOLD, 16));
@@ -184,26 +189,25 @@ public class EventListView extends VBox {
 
         Button confirmBtn = new Button("Confirmer le paiement");
         confirmBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 20;");
-        confirmBtn.setOnAction(e -> {
-            // Récupérer les informations du formulaire
-            String clientName = ((TextField)form.getChildren().get(1)).getText(); // Nom complet
-            String cardNumber = ((TextField)form.getChildren().get(3)).getText(); // Numéro de carte
 
-            // Enregistrer les réservations
+        confirmBtn.setOnAction(e -> {
+            String cardNumber = cardField.getText();
+
+            // ✅ Uses logged-in email as client_name — always consistent
             if (stdQty > 0) {
-                reservationService.bookTicket(event, "Standard", stdQty, clientName, cardNumber);
+                reservationService.bookTicket(event, "Standard", stdQty, this.clientName, cardNumber);
             }
             if (vipQty > 0) {
-                reservationService.bookTicket(event, "VIP", vipQty, clientName, cardNumber);
+                reservationService.bookTicket(event, "VIP", vipQty, this.clientName, cardNumber);
             }
 
             paymentStage.close();
             showConfirmation(event, stdQty, vipQty);
         });
 
-        root.getChildren().addAll(title, form, summary, confirmBtn);
+        root.getChildren().addAll(title, clientLabel, form, summary, confirmBtn);
 
-        Scene scene = new Scene(root, 500, 500);
+        Scene scene = new Scene(root, 500, 400);
         paymentStage.setScene(scene);
         paymentStage.setTitle("Paiement");
         paymentStage.show();
@@ -238,7 +242,7 @@ public class EventListView extends VBox {
 
         // Retour à la liste des événements
         List<Event> events = new MainApp().loadSampleEvents();
-        EventListView eventListView = new EventListView(events, primaryStage, reservationService);
+        EventListView eventListView = new EventListView(events, primaryStage, reservationService, clientName);
         primaryStage.setScene(eventListView.createScene());
     }
 

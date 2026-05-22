@@ -13,7 +13,7 @@ public class Main {
     public static void main(String[] args) {
 
         EventService eventService = new EventService();
-        List<Event> events = loadSampleEvents();
+        List<Event> events = new ArrayList<>();
         for (Event event : events) {
             // Ajouter chaque événement au service
             eventService.createEvent(event.getName(), event.getLocation(),
@@ -47,11 +47,6 @@ public class Main {
             }
             handleReservation(opt.get(), service);
         }
-    }
-
-    private static List<Event> loadSampleEvents() {
-        List<Event> list = new ArrayList<>();
-        return list;
     }
 
     private static void handleReservation(Event event, ReservationService service) {

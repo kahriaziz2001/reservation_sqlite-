@@ -48,10 +48,21 @@ public class DatabaseHelper {
             )
         """;
 
+        String createUsers = """
+            CREATE TABLE IF NOT EXISTS users (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            name TEXT NOT NULL,
+                            email TEXT NOT NULL,
+                            password TEXT NOT NULL,
+                            role INTEGER NOT NULL
+                        )    
+        """;
+
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
             stmt.execute(createEvents);
             stmt.execute(createTickets);
             stmt.execute(createReservations);
+            stmt.execute(createUsers);
         } catch (SQLException e) {
             System.err.println("Erreur initialisation DB: " + e.getMessage());
         }

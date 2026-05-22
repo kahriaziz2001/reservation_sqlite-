@@ -1,5 +1,6 @@
 import Model.Event;
 import Model.Reservation;
+import database.DatabaseHelper;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -45,10 +46,16 @@ public class ManagerView extends VBox {
         Button addEventBtn = createActionButton("➕ Ajouter un Événement", "#4CAF50");
         addEventBtn.setOnAction(e -> showAddEventDialog());
 
-        Button homeBtn = createActionButton("🏠 Accueil", "#9E9E9E");
+        Button homeBtn = createActionButton("LOGOUT", "#9E9E9E");
         homeBtn.setOnAction(e -> {
-            SelectionScreen selectionScreen = new SelectionScreen(primaryStage, eventService, reservationService);
-            primaryStage.setScene(selectionScreen.getScene());
+            DatabaseHelper.initDatabase();
+
+            // Création de l'écran de sélection
+            LoginScreen loginScreen = new LoginScreen(primaryStage);
+
+            primaryStage.setScene(loginScreen.getScene());
+            primaryStage.setTitle("Connexion - Système de Réservation");
+            primaryStage.show();
         });
 
         // Layout principal

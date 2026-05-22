@@ -1,3 +1,4 @@
+import database.DatabaseHelper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -19,11 +20,14 @@ public class ClientHomeScreen {
     private final ReservationService reservationService;
     private final EventService eventService;
 
-    public ClientHomeScreen(Stage primaryStage, EventService eventService, ReservationService reservationService) {
+    private final String clientName;
+
+    public ClientHomeScreen(Stage primaryStage, EventService eventService, ReservationService reservationService, String clientName) {
         this.primaryStage = primaryStage;
         this.eventService = eventService;
         this.reservationService = reservationService;
         this.root = new VBox(30);
+        this.clientName = clientName;
         initializeUI();
     }
 
@@ -41,7 +45,7 @@ public class ClientHomeScreen {
         Button viewBookingsBtn = createMenuButton("Mes Réservations", "#FF9800");
         viewBookingsBtn.setOnAction(e -> showBookingHistory());
 
-        Button backBtn = createMenuButton("Retour", "#9E9E9E");
+        Button backBtn = createMenuButton("LOGOUT", "#9E9E9E");
         backBtn.setOnAction(e -> goBackToMain());
 
         root.getChildren().addAll(title, viewEventsBtn, viewBookingsBtn, backBtn);
@@ -57,7 +61,7 @@ public class ClientHomeScreen {
 
     private void showEventList() {
         List<Event> events = eventService.getAllEvents();
-        EventListView eventListView = new EventListView(events, primaryStage, reservationService);
+        EventListView eventListView = new EventListView(events, primaryStage, reservationService, clientName);
         primaryStage.setScene(eventListView.createScene());
     }
 
@@ -69,7 +73,7 @@ public class ClientHomeScreen {
         Label title = new Label("Mes Réservations");
         title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
 
-        List<Reservation> clientReservations = reservationService.getAllReservations();
+        List<Reservation> clientReservations = reservationService.getClientReservations(clientName);
 
         if (clientReservations.isEmpty()) {
             root.getChildren().add(new Label("Aucune réservation trouvée"));
@@ -100,8 +104,14 @@ public class ClientHomeScreen {
     }
 
     private void goBackToMain() {
-        SelectionScreen selectionScreen = new SelectionScreen(primaryStage, eventService, reservationService);
-        primaryStage.setScene(selectionScreen.getScene());
+        DatabaseHelper.initDatabase();
+
+        // Création de l'écran de sélection
+        LoginScreen loginScreen = new LoginScreen(primaryStage);
+
+        primaryStage.setScene(loginScreen.getScene());
+        primaryStage.setTitle("Connexion - Système de Réservation");
+        primaryStage.show();
     }
 
     public Scene getScene() {
